@@ -1,0 +1,42 @@
+[
+  {
+    "id": "prod-001",
+    "name": "Tas dari Plastik Daur Ulang",
+    "categories": ["plastic"],
+    "description": "Tas ramah lingkungan dari limbah plastik HDPE.",
+    "score": 0.95,
+    "price_idr": 45000
+  },
+  {
+    "id": "prod-002",
+    "name": "Pupuk Kompos Organik",
+    "categories": ["organic"],
+    "description": "Kompos dari sampah organik rumah tangga.",
+    "score": 0.90,
+    "price_idr": 25000
+  },
+  {
+    "id": "prod-003",
+    "name": "Kertas Daur Ulang A4",
+    "categories": ["paper"],
+    "description": "Kertas A4 dari 100% serat daur ulang.",
+    "score": 0.85,
+    "price_idr": 35000
+  },
+  {
+    "id": "prod-004",
+    "name": "Vas Kaca Hias",
+    "categories": ["glass"],
+    "description": "Vas dari kaca bekas yang dilebur ulang.",
+    "score": 0.80,
+    "price_idr": 60000
+  },
+  {
+    "id": "prod-005",
+    "name": "Kaleng Aluminium Daur Ulang",
+    "categories": ["metal"],
+    "description": "Kaleng aluminium daur ulang food-grade.",
+    "score": 0.88,
+    "price_idr": 15000
+  }
+]
