@@ -23,11 +23,11 @@ class AppRouter {
       ),
       GoRoute(
         path: '/dashboard',
-        builder: (context, state) => const MainShell(),
+        builder: (context, state) => MainShell(key: mainShellKey),
       ),
       GoRoute(
         path: '/history',
-        builder: (context, state) => const MainShell(),
+        builder: (context, state) => MainShell(key: mainShellKey),
       ),
       GoRoute(
         path: '/edit-profile',
@@ -40,3 +40,4 @@ class AppRouter {
     ],
   );
 }
+

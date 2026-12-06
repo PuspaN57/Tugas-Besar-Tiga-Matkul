@@ -1,6 +1,4 @@
-import 'package:flutter/material.dart';
-import '../../../../core/network/api_client.dart';
-import '../../../../core/services/service_locator.dart';
+﻿import 'package:flutter/material.dart';
 
 class HistoryPage extends StatefulWidget {
   const HistoryPage({super.key});
@@ -10,325 +8,233 @@ class HistoryPage extends StatefulWidget {
 }
 
 class _HistoryPageState extends State<HistoryPage> {
-  bool _isLoading = true;
-  String? _error;
-  List<dynamic> _scans = [];
+  // Filter aktif: 0 = Semua, 1 = Pindai (Dapat), 2 = Tukar (Pakai)
+  int _selectedFilter = 0;
 
-  @override
-  void initState() {
-    super.initState();
-    _loadHistory();
-  }
+  // Data Dummy (Nanti ganti dengan data dari API/Cubit)
+  final List<Map<String, dynamic>> _allHistory = [
+    {
+      'title': 'Bibit Tanaman',
+      'type': 'Tukar Koin',
+      'date': '02 Des 2026, 16:00',
+      'amount': '-80',
+      'isPlus': false,
+      'icon': Icons.local_florist,
+    },
+    {
+      'title': 'Scan Sampah Organik',
+      'type': 'Pindai Sampah',
+      'date': '01 Des 2026, 10:30',
+      'amount': '+10',
+      'isPlus': true,
+      'icon': Icons.camera_alt,
+    },
+    {
+      'title': 'Kompos Organik Premium',
+      'type': 'Tukar Koin',
+      'date': '28 Nov 2026, 14:15',
+      'amount': '-100',
+      'isPlus': false,
+      'icon': Icons.compost,
+    },
+    {
+      'title': 'Scan Sampah Plastik',
+      'type': 'Pindai Sampah',
+      'date': '25 Nov 2026, 09:00',
+      'amount': '+15',
+      'isPlus': true,
+      'icon': Icons.camera_alt,
+    },
+    {
+      'title': 'Pakan Ternak Fermentasi',
+      'type': 'Tukar Koin',
+      'date': '20 Nov 2026, 11:20',
+      'amount': '-120',
+      'isPlus': false,
+      'icon': Icons.pets,
+    },
+  ];
 
-  Future<void> _loadHistory() async {
-    setState(() {
-      _isLoading = true;
-      _error = null;
-    });
-
-    try {
-      final response = await sl<ApiClient>().get('/scans');
-      if (!mounted) return;
-
-      if (response['success'] == true) {
-        setState(() {
-          _scans = response['data'] as List<dynamic>? ?? [];
-          _isLoading = false;
-        });
-      } else {
-        setState(() {
-          _error = response['message']?.toString() ?? 'Gagal memuat riwayat';
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _error = e.toString();
-          _isLoading = false;
-        });
-      }
+  // Fungsi untuk memfilter data berdasarkan tab yang dipilih
+  List<Map<String, dynamic>> get _filteredHistory {
+    if (_selectedFilter == 1) {
+      return _allHistory.where((item) => item['isPlus'] == true).toList();
+    } else if (_selectedFilter == 2) {
+      return _allHistory.where((item) => item['isPlus'] == false).toList();
     }
-  }
-
-  Future<void> _deleteScan(int id) async {
-    try {
-      final response = await sl<ApiClient>().delete('/scans/$id');
-      if (response['success'] == true) {
-        await _loadHistory();
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Riwayat scan dihapus'), backgroundColor: Colors.green),
-          );
-        }
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal menghapus: $e')),
-        );
-      }
-    }
+    return _allHistory;
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FA),
       appBar: AppBar(
-        title: const Text('Riwayat Scan'),
-        actions: [
-          IconButton(onPressed: _loadHistory, icon: const Icon(Icons.refresh)),
+        title: const Text(
+          'Riwayat Aktivitas',
+          style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
+        ),
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        centerTitle: true,
+      ),
+      body: Column(
+        children: [
+          // --- BAGIAN FILTER (Semua / Dapat / Pakai) ---
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+            child: Row(
+              children: [
+                _buildFilterChip('Semua', 0),
+                const SizedBox(width: 8),
+                _buildFilterChip('Dapat Koin', 1),
+                const SizedBox(width: 8),
+                _buildFilterChip('Tukar Koin', 2),
+              ],
+            ),
+          ),
+
+          // --- BAGIAN LIST RIWAYAT ---
+          Expanded(
+            child: _filteredHistory.isEmpty
+                ? _buildEmptyState()
+                : ListView.builder(
+                    padding: const EdgeInsets.all(16),
+                    itemCount: _filteredHistory.length,
+                    itemBuilder: (context, index) {
+                      final item = _filteredHistory[index];
+                      return _buildHistoryCard(item);
+                    },
+                  ),
+          ),
         ],
       ),
-      body: RefreshIndicator(
-        onRefresh: _loadHistory,
-        child: _isLoading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
-                ? ListView(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.all(24),
-                        child: Column(
-                          children: [
-                            const Icon(Icons.cloud_off, size: 64, color: Colors.grey),
-                            const SizedBox(height: 12),
-                            Text(_error!, textAlign: TextAlign.center),
-                            const SizedBox(height: 16),
-                            FilledButton(onPressed: _loadHistory, child: const Text('Coba Lagi')),
-                          ],
-                        ),
-                      ),
-                    ],
-                  )
-                : _scans.isEmpty
-                    ? ListView(
-                        children: const [
-                          SizedBox(height: 120),
-                          Icon(Icons.inbox, size: 72, color: Colors.grey),
-                          SizedBox(height: 12),
-                          Center(child: Text('Belum ada riwayat scan.', style: TextStyle(color: Colors.grey))),
-                        ],
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.all(16),
-                        itemCount: _scans.length,
-                        itemBuilder: (context, index) {
-                          final scan = _scans[index] as Map<String, dynamic>;
-                          final status = scan['analysis_status']?.toString() ?? 'pending';
-                          final recommendation = scan['recommendation_type']?.toString() ?? '-';
-                          final confidence = scan['confidence'];
-                          final date = (scan['created_at']?.toString() ?? '').replaceFirst('T', ' ').split('.').first;
-
-                          return Card(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            child: ListTile(
-                              leading: CircleAvatar(
-                                backgroundColor: status == 'failed' ? Colors.red : Colors.green,
-                                child: Icon(
-                                  status == 'failed' ? Icons.error_outline : Icons.eco,
-                                  color: Colors.white,
-                                ),
-                              ),
-                              title: Text(scan['waste_name']?.toString() ?? 'Belum teridentifikasi'),
-                              subtitle: Text(
-                                '$recommendation${confidence != null ? ' · ${(double.tryParse(confidence.toString()) ?? 0) * 100 > 1 ? (double.tryParse(confidence.toString())! * 100).toStringAsFixed(0) : (double.tryParse(confidence.toString()) ?? 0) * 100}%' : ''}\n$date',
-                              ),
-                              isThreeLine: true,
-                              trailing: PopupMenuButton<String>(
-                                onSelected: (value) {
-                                  if (value == 'delete') {
-                                    _deleteScan(scan['id'] as int);
-                                  }
-                                },
-                                itemBuilder: (context) => const [
-                                  PopupMenuItem(value: 'delete', child: Text('Hapus')),
-                                ],
-                              ),
-                              onTap: () => _showDetail(scan),
-                            ),
-                          );
-                        },
-                      ),
-      ),
     );
   }
 
-  void _showDetail(Map<String, dynamic> scan) {
-    final isSimulated = scan['analysis_mode'] == 'simulation';
-    final destinationLabel = scan['destination_label']?.toString();
-    final destinationDescription = scan['destination_description']?.toString();
-    final processing = scan['processing'] is Map
-        ? Map<String, dynamic>.from(scan['processing'] as Map)
-        : null;
-    final steps = (processing?['steps'] as List?)
-            ?.map((step) => step.toString())
-            .toList() ??
-        [];
-    final warnings = (processing?['safety_warning'] as List?)
-            ?.map((item) => item.toString())
-            .toList() ??
-        [];
-
-    showModalBottomSheet(
-      context: context,
-      isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) {
-        return DraggableScrollableSheet(
-          expand: false,
-          initialChildSize: 0.7,
-          maxChildSize: 0.95,
-          minChildSize: 0.5,
-          builder: (context, scrollController) {
-            return SingleChildScrollView(
-              controller: scrollController,
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Icon(Icons.eco, size: 64, color: Colors.green),
-                  const SizedBox(height: 12),
-                  Text(
-                    scan['waste_name']?.toString() ?? 'Belum teridentifikasi',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    'Status: ${scan['analysis_status']}${isSimulated ? ' · SIMULASI' : ''}',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: isSimulated ? Colors.orange : Colors.grey),
-                  ),
-                  if (destinationLabel != null) ...[
-                    const SizedBox(height: 16),
-                    Container(
-                      padding: const EdgeInsets.all(16),
-                      decoration: BoxDecoration(
-                        color: Colors.green.withValues(alpha: 0.08),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: Colors.green.withValues(alpha: 0.3)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              const Icon(Icons.place, color: Colors.green),
-                              const SizedBox(width: 8),
-                              const Text('Tujuan Pengolahan',
-                                  style: TextStyle(color: Colors.grey)),
-                            ],
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            destinationLabel,
-                            style: const TextStyle(
-                                fontSize: 20,
-                                fontWeight: FontWeight.bold,
-                                color: Color(0xFF2E7D32)),
-                          ),
-                          if (destinationDescription != null) ...[
-                            const SizedBox(height: 6),
-                            Text(destinationDescription),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 16),
-                  _row('Kategori', scan['waste_category']?.toString() ?? '-'),
-                  _row('Tipe', scan['waste_type']?.toString() ?? '-'),
-                  _row(
-                      'Rekomendasi',
-                      destinationLabel ??
-                          _recommendationLabel(
-                              scan['recommendation_type']?.toString())),
-                  _row('Confidence', scan['confidence']?.toString() ?? '-'),
-                  if (steps.isNotEmpty) ...[
-                    const SizedBox(height: 16),
-                    const Text('Langkah Pengolahan',
-                        style: TextStyle(fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 8),
-                    ...steps.asMap().entries.map(
-                          (entry) => Padding(
-                            padding: const EdgeInsets.only(bottom: 6),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('${entry.key + 1}. ',
-                                    style: const TextStyle(
-                                        fontWeight: FontWeight.bold)),
-                                Expanded(child: Text(entry.value)),
-                              ],
-                            ),
-                          ),
-                        ),
-                  ],
-                  if (warnings.isNotEmpty) ...[
-                    const SizedBox(height: 12),
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: Colors.red.shade50,
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const Text('Perhatian',
-                              style: TextStyle(
-                                  color: Colors.red,
-                                  fontWeight: FontWeight.bold)),
-                          const SizedBox(height: 6),
-                          ...warnings.map((item) => Padding(
-                                padding: const EdgeInsets.only(bottom: 4),
-                                child: Text('• $item',
-                                    style:
-                                        TextStyle(color: Colors.red.shade800)),
-                              )),
-                        ],
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 24),
-                  OutlinedButton(
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Tutup'),
-                  ),
-                ],
+  // Widget Tombol Filter
+  Widget _buildFilterChip(String label, int index) {
+    final isSelected = _selectedFilter == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () {
+          setState(() {
+            _selectedFilter = index;
+          });
+        },
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10),
+          decoration: BoxDecoration(
+            color: isSelected ? const Color(0xFF2E7D32) : Colors.white,
+            borderRadius: BorderRadius.circular(10),
+            border: Border.all(
+              color: isSelected ? const Color(0xFF2E7D32) : Colors.grey.shade300,
+            ),
+          ),
+          child: Center(
+            child: Text(
+              label,
+              style: TextStyle(
+                color: isSelected ? Colors.white : Colors.black87,
+                fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                fontSize: 13,
               ),
-            );
-          },
-        );
-      },
+            ),
+          ),
+        ),
+      ),
     );
   }
 
-  String _recommendationLabel(String? type) {
-    return switch (type) {
-      'fertilizer' => 'Kompos / Pupuk',
-      'animal_feed' => 'Pakan Ternak',
-      'recycling' => 'Daur Ulang',
-      'not_suitable' => 'Tidak Disarankan',
-      'other' => 'Pengolahan Alternatif',
-      _ => '-',
-    };
+  // Widget Card Item Riwayat
+  Widget _buildHistoryCard(Map<String, dynamic> item) {
+    final isPlus = item['isPlus'] as bool;
+    final iconData = item['icon'] as IconData;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withValues(alpha: 0.05),
+            spreadRadius: 1,
+            blurRadius: 5,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          // Ikon Lingkaran
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: isPlus ? Colors.green.withValues(alpha: 0.1) : Colors.orange.withValues(alpha: 0.1),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              iconData,
+              color: isPlus ? Colors.green : Colors.orange,
+            ),
+          ),
+          const SizedBox(width: 16),
+
+          // Detail Teks
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item['title'],
+                  style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  '${item['type']} • ${item['date']}',
+                  style: const TextStyle(color: Colors.grey, fontSize: 11),
+                ),
+              ],
+            ),
+          ),
+
+          // Nominal Koin
+          Text(
+            '${item['amount']} Koin',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+              fontSize: 15,
+              color: isPlus ? Colors.green : Colors.red,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 
-  Widget _row(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+  // Widget Tampilan Jika Kosong
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          SizedBox(width: 110, child: Text(label, style: const TextStyle(color: Colors.grey))),
-          Expanded(child: Text(value)),
+          Icon(Icons.history, size: 80, color: Colors.grey.shade300),
+          const SizedBox(height: 16),
+          const Text(
+            'Belum ada riwayat',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.grey),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Aktivitas pindai dan tukar koinmu akan muncul di sini.',
+            style: TextStyle(fontSize: 12, color: Colors.grey),
+            textAlign: TextAlign.center,
+          ),
         ],
       ),
     );
   }
 }
+

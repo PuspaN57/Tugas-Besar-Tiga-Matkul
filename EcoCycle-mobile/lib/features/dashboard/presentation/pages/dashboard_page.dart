@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/services/service_locator.dart';
 import '../../../../core/services/token_storage.dart';
 import '../../../main/presentation/pages/main_shell.dart';
+import 'fertilizer_potential_page.dart';
+import 'waste_detail_page.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -179,6 +181,10 @@ class _DashboardPageState extends State<DashboardPage> {
                             title: 'Potensi Pupuk',
                             value: '${_number('total_fertilizer_potential')}',
                             color: Colors.orange,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (context) => const FertilizerPotentialPage()),
+                            ),
                           ),
                         ).animate().fadeIn(delay: 600.ms).slideY(begin: 0.3, end: 0),
                       ],
@@ -192,6 +198,18 @@ class _DashboardPageState extends State<DashboardPage> {
                             title: 'Sampah Basah',
                             value: '${_number('total_wet_waste')}',
                             color: Colors.green,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => WasteDetailPage(
+                                  title: 'Sampah Basah',
+                                  description: 'Sampah basah adalah sampah organik yang mudah membusuk, seperti sisa makanan, sayuran, dan buah-buahan. Sampah ini sangat baik untuk dijadikan kompos atau pakan ternak.',
+                                  themeColor: Colors.green,
+                                  icon: Icons.water_drop,
+                                  count: '${_number('total_wet_waste')}',
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                         const SizedBox(width: 16),
@@ -201,6 +219,18 @@ class _DashboardPageState extends State<DashboardPage> {
                             title: 'Sampah Kering',
                             value: '${_number('total_dry_waste')}',
                             color: Colors.teal,
+                            onTap: () => Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => WasteDetailPage(
+                                  title: 'Sampah Kering',
+                                  description: 'Sampah kering adalah sampah anorganik yang sulit terurai, seperti plastik, kertas, dan kaleng. Sampah ini bisa didaur ulang menjadi barang yang berguna.',
+                                  themeColor: Colors.teal,
+                                  icon: Icons.recycling,
+                                  count: '${_number('total_dry_waste')}',
+                                ),
+                              ),
+                            ),
                           ),
                         ),
                       ],
@@ -313,7 +343,11 @@ class _DashboardPageState extends State<DashboardPage> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: onTap,
+        onTap: onTap ?? () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text('Statistik $title: $value')),
+          );
+        },
         borderRadius: BorderRadius.circular(20),
         child: Container(
           padding: const EdgeInsets.all(20),
@@ -343,3 +377,6 @@ class _DashboardPageState extends State<DashboardPage> {
     );
   }
 }
+
+
+
