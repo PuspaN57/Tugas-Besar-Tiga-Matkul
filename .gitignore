@@ -46,3 +46,9 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Python
+__pycache__/
+.pytest_cache/
+.venv/
+venv/

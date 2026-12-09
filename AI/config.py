@@ -1,42 +1,29 @@
-"""Centralized configuration for EcoCycle AI module."""
+"""Konfigurasi terpusat untuk modul AI EcoCycle."""
 from pathlib import Path
 
-# ============ BASE PATHS ============
+# ============ PATH ============
 BASE_DIR = Path(__file__).resolve().parent
 
-DATASETS_DIR = BASE_DIR / "datasets"
-CLASSIFICATION_DIR = DATASETS_DIR / "classification"
-WASTE_CHAR_DIR = DATASETS_DIR / "waste_characteristics"
-
-MODELS_DIR = BASE_DIR / "models"
-CNN_MODEL_PATH = MODELS_DIR / "cnn" / "ecocycle_mobilenetv2.h5"
-RF_MODEL_PATH = MODELS_DIR / "random_forest" / "rf_model.pkl"
-
 DATA_DIR = BASE_DIR / "data"
-PRODUCTS_JSON_PATH = DATA_DIR / "products.json"
+PRODUCTS_CSV_PATH = DATA_DIR / "produk.csv"
 
-# ============ CNN CONFIG ============
-CNN_IMG_SIZE = (224, 224)          # MobileNetV2 default input
-CNN_CLASSES = [
-    "plastic",
-    "paper",
-    "glass",
-    "metal",
-    "organic",
-    "other",
-]
-CNN_CONFIDENCE_THRESHOLD = 0.60    # di bawah ini → "unknown"
+MODEL_DIR = BASE_DIR / "model"  # nama folder sesuai isi repo: AI/model/
+RF_MODEL_PATH = MODEL_DIR / "rf_model.joblib"
+SCALER_PATH = MODEL_DIR / "scaler.joblib"
+LE_JENIS_PATH = MODEL_DIR / "le_jenis.joblib"
+LE_TARGET_PATH = MODEL_DIR / "le_target.joblib"
+META_PATH = MODEL_DIR / "meta.json"
 
-# ============ RANDOM FOREST CONFIG ============
-RF_FEATURES = [
-    "weight_kg",
-    "volume_liter",
-    "moisture_percent",
-    "calorific_value",
-    "recyclable_ratio",
-    "biodegradable_ratio",
-]
-RF_TARGET = "category"   # sesuaikan dengan kolom target CSV-mu
+# ============ RANDOM FOREST ============
+# Urutan fitur HARUS sama dengan meta.json (dibaca ulang saat runtime).
+RF_FEATURES = ["jenis_sampah_enc", "berat_kg", "kadar_air_persen", "kontaminasi"]
+RF_NUM_FEATURES = ["berat_kg", "kadar_air_persen", "kontaminasi"]  # yang di-scale
 
-# ============ RECOMMENDATION CONFIG ============
+# ============ REKOMENDASI ============
 RECOMMENDATION_TOP_N = 5
+
+# ============ CNN (opsional, model belum ada) ============
+CNN_MODEL_PATH = MODEL_DIR / "cnn" / "ecocycle_mobilenetv2.h5"
+CNN_IMG_SIZE = (224, 224)
+CNN_CLASSES = ["plastic", "paper", "glass", "metal", "organic", "other"]
+CNN_CONFIDENCE_THRESHOLD = 0.60

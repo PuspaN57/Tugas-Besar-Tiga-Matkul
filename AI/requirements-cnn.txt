@@ -1,0 +1,5 @@
+# Opsional: hanya untuk model gambar (CNN). Belum dipakai oleh app.py.
+# TensorFlow 2.16 butuh numpy<2, jadi pasang di virtualenv terpisah.
+-r requirements.txt
+tensorflow==2.16.1
+Pillow==10.4.0

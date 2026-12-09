@@ -1,40 +1,35 @@
-"""Unit tests for RandomForestService."""
-from unittest.mock import MagicMock, patch
-
-import numpy as np
+"""Tes RandomForestService memakai model asli di AI/model/."""
 import pytest
 
+from services.random_forest_service import RandomForestService
 
-@patch("services.random_forest_service.pickle.load")
-@patch("pathlib.Path.exists", return_value=True)
-def test_predict_returns_category(_exists, mock_pickle_load):
-    fake_model = MagicMock()
-    fake_model.predict.return_value = np.array(["plastic"])
-    fake_model.predict_proba.return_value = np.array([[0.1, 0.7, 0.2]])
-    fake_model.classes_ = np.array(["metal", "plastic", "paper"])
-    mock_pickle_load.return_value = fake_model
-
-    from services.random_forest_service import RandomForestService
-    RandomForestService._instance = None
-    service = RandomForestService(model_path="dummy.pkl")
-
-    payload = {
-        "weight_kg": 1.2,
-        "volume_liter": 3.5,
-        "moisture_percent": 10,
-        "calorific_value": 4000,
-        "recyclable_ratio": 0.8,
-        "biodegradable_ratio": 0.2,
-    }
-    result = service.predict(payload)
-
-    assert result["category"] == "plastic"
-    assert "probabilities" in result
-    assert result["confidence"] == 0.7
+KELAS = {"biogas", "bokashi", "eco_enzyme", "kompos", "pakan_ternak", "tidak_layak"}
+PAYLOAD = {
+    "jenis_sampah": "sisa_sayuran",
+    "berat_kg": 5,
+    "kadar_air_persen": 60,
+    "kontaminasi": 0.2,
+}
 
 
-def test_missing_feature_raises():
-    from preprocessing.tabular_preprocessor import TabularPreprocessor
-    pre = TabularPreprocessor()
+@pytest.fixture(scope="module")
+def svc():
+    return RandomForestService()
+
+
+def test_predict_schema(svc):
+    r = svc.predict(PAYLOAD)
+    assert r["alternatif"] in KELAS
+    assert set(r["probabilitas"]) == KELAS
+    assert abs(sum(r["probabilitas"].values()) - 1) < 0.01
+    assert 0 <= r["keyakinan"] <= 1
+
+
+def test_jenis_tidak_dikenal(svc):
+    with pytest.raises(ValueError, match="tidak dikenal"):
+        svc.predict({**PAYLOAD, "jenis_sampah": "plastik"})
+
+
+def test_fitur_kurang(svc):
     with pytest.raises(ValueError, match="Missing required features"):
-        pre.build_frame({"weight_kg": 1.0})
+        svc.predict({"jenis_sampah": "daun"})

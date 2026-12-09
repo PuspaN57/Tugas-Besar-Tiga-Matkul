@@ -1,0 +1,1 @@
+{"fitur": ["jenis_sampah_enc", "berat_kg", "kadar_air_persen", "kontaminasi"], "fitur_num": ["berat_kg", "kadar_air_persen", "kontaminasi"], "sklearn": "1.6.1"}

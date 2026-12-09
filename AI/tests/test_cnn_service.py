@@ -1,10 +1,13 @@
 """Unit tests for CNNService."""
 from unittest.mock import MagicMock, patch
 
+import io
+
 import numpy as np
 import pytest
-from PIL import Image
-import io
+
+pytest.importorskip("tensorflow")  # CNN opsional
+Image = pytest.importorskip("PIL.Image")
 
 
 def _fake_image_bytes() -> bytes:

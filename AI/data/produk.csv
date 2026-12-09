@@ -1,0 +1,9 @@
+nama_produk,deskripsi,proses_cocok,jenis_cocok,kadar_air_ideal,kontaminasi_max,teks_profil
+Kompos Organik Padat,Pupuk kompos padat dari sampah organik,kompos,"sisa_sayuran,daun,kulit_buah",40-70,0.4,"Kompos Organik Padat Pupuk kompos padat dari sampah organik kompos sisa_sayuran,daun,kulit_buah"
+Bokashi Fermentasi,Fermentasi bokashi dengan EM4,bokashi,"sisa_sayuran,kulit_buah,sisa_makanan",40-70,0.4,"Bokashi Fermentasi Fermentasi bokashi dengan EM4 bokashi sisa_sayuran,kulit_buah,sisa_makanan"
+Eco-Enzyme Cair,Cairan fermentasi multifungsi,eco_enzyme,"kulit_buah,kulit_pisang",60-90,0.3,"Eco-Enzyme Cair Cairan fermentasi multifungsi eco_enzyme kulit_buah,kulit_pisang"
+Biogas Rumah Tangga,Gas metana dari digester anaerob,biogas,"sisa_makanan,sisa_sayuran,limbah_organik_lain",70-90,0.4,"Biogas Rumah Tangga Gas metana dari digester anaerob biogas sisa_makanan,sisa_sayuran,limbah_organik_lain"
+Pakan Ternak Olahan,Pakan fermentasi untuk ternak,pakan_ternak,"sisa_sayuran,kulit_buah",20-50,0.3,"Pakan Ternak Olahan Pakan fermentasi untuk ternak pakan_ternak sisa_sayuran,kulit_buah"
+Pupuk Kompos Cair,Kompos cair untuk tanaman,kompos,"sisa_sayuran,daun,kulit_buah",50-80,0.4,"Pupuk Kompos Cair Kompos cair untuk tanaman kompos sisa_sayuran,daun,kulit_buah"
+Pelet Pakan Kering,Pelet kering dari limbah sayur,pakan_ternak,sisa_sayuran,20-40,0.2,Pelet Pakan Kering Pelet kering dari limbah sayur pakan_ternak sisa_sayuran
+Biochar dari Limbah,Arang aktif dari limbah organik kering,kompos,"daun,kulit_pisang",20-40,0.3,"Biochar dari Limbah Arang aktif dari limbah organik kering kompos daun,kulit_pisang"

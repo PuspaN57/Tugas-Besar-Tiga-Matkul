@@ -1,34 +1,43 @@
-"""Random Forest inference service (waste characteristics classifier)."""
+"""Layanan inferensi Random Forest (rekomendasi proses olahan sampah)."""
 from __future__ import annotations
 
+import json
 import logging
-import pickle
-from pathlib import Path
-from typing import Union
 
-import numpy as np
+import joblib
 
-from config import RF_MODEL_PATH
+from config import (
+    LE_JENIS_PATH,
+    LE_TARGET_PATH,
+    META_PATH,
+    RF_MODEL_PATH,
+    SCALER_PATH,
+)
 from preprocessing.tabular_preprocessor import TabularPreprocessor
 
 logger = logging.getLogger(__name__)
 
 
 class RandomForestService:
-    """Singleton-friendly wrapper around the trained RF model."""
+    """Memuat model + scaler + encoder sekali, lalu dipakai berulang."""
 
     _instance: "RandomForestService | None" = None
 
-    def __init__(self, model_path: Union[str, Path] = RF_MODEL_PATH) -> None:
-        self.model_path = Path(model_path)
-        if not self.model_path.exists():
-            raise FileNotFoundError(f"RF model not found: {self.model_path}")
+    def __init__(self) -> None:
+        for p in (RF_MODEL_PATH, SCALER_PATH, LE_JENIS_PATH, LE_TARGET_PATH, META_PATH):
+            if not p.exists():
+                raise FileNotFoundError(f"File model tidak ditemukan: {p}")
 
-        with self.model_path.open("rb") as f:
-            self.model = pickle.load(f)
-
-        self.preprocessor = TabularPreprocessor()
-        logger.info("RandomForestService loaded from %s", self.model_path)
+        self.model = joblib.load(RF_MODEL_PATH)
+        self.le_target = joblib.load(LE_TARGET_PATH)
+        meta = json.loads(META_PATH.read_text(encoding="utf-8"))
+        self.preprocessor = TabularPreprocessor(
+            scaler=joblib.load(SCALER_PATH),
+            le_jenis=joblib.load(LE_JENIS_PATH),
+            feature_names=meta["fitur"],
+            num_features=meta["fitur_num"],
+        )
+        logger.info("RandomForestService siap")
 
     @classmethod
     def get_instance(cls) -> "RandomForestService":
@@ -36,24 +45,19 @@ class RandomForestService:
             cls._instance = cls()
         return cls._instance
 
+    @property
+    def jenis_options(self) -> list[str]:
+        return self.preprocessor.jenis_options
+
     def predict(self, payload: dict) -> dict:
-        """Predict category + probability distribution."""
-        features = self.preprocessor.to_array(payload)
-        prediction = self.model.predict(features)[0]
-
-        result = {
-            "category": str(prediction),
-            "input_features": payload,
+        X = self.preprocessor.build_frame(payload)
+        proba = self.model.predict_proba(X)[0]
+        names = self.le_target.inverse_transform(self.model.classes_)
+        i = int(proba.argmax())
+        return {
+            "alternatif": str(names[i]),
+            "keyakinan": round(float(proba[i]), 4),
+            "probabilitas": {
+                str(n): round(float(p), 4) for n, p in zip(names, proba)
+            },
         }
-
-        # Attach probabilities if supported
-        if hasattr(self.model, "predict_proba"):
-            proba = self.model.predict_proba(features)[0]
-            classes = self.model.classes_
-            result["probabilities"] = {
-                str(c): round(float(p), 4)
-                for c, p in zip(classes, proba)
-            }
-            result["confidence"] = round(float(np.max(proba)), 4)
-
-        return result

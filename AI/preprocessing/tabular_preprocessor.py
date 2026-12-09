@@ -1,32 +1,43 @@
-"""Tabular preprocessing for Random Forest inference."""
+"""Preprocessing tabular untuk Random Forest: encode jenis, scale angka."""
 from __future__ import annotations
 
-from typing import Sequence
-
-import numpy as np
 import pandas as pd
-
-from config import RF_FEATURES
 
 
 class TabularPreprocessor:
-    """Builds and validates feature vectors for Random Forest."""
+    """Mengubah input mentah menjadi 1 baris fitur sesuai urutan training."""
 
-    def __init__(self, feature_names: Sequence[str] = RF_FEATURES) -> None:
+    def __init__(self, scaler, le_jenis, feature_names, num_features) -> None:
+        self.scaler = scaler
+        self.le_jenis = le_jenis
         self.feature_names = list(feature_names)
+        self.num_features = list(num_features)
+
+    @property
+    def jenis_options(self) -> list[str]:
+        return [str(c) for c in self.le_jenis.classes_]
 
     def build_frame(self, payload: dict) -> pd.DataFrame:
-        """Validate payload and return a 1-row DataFrame in the right order."""
-        missing = [f for f in self.feature_names if f not in payload]
+        needed = ["jenis_sampah", *self.num_features]
+        missing = [f for f in needed if f not in payload]
         if missing:
             raise ValueError(f"Missing required features: {missing}")
 
+        jenis = str(payload["jenis_sampah"]).strip().lower()
+        if jenis not in self.jenis_options:
+            raise ValueError(
+                f"jenis_sampah tidak dikenal: '{jenis}'. "
+                f"Pilihan: {self.jenis_options}"
+            )
+
         try:
-            row = {f: float(payload[f]) for f in self.feature_names}
+            nums = [float(payload[f]) for f in self.num_features]
         except (TypeError, ValueError) as exc:
-            raise ValueError(f"All features must be numeric: {exc}") from exc
+            raise ValueError(f"Fitur angka harus numerik: {exc}") from exc
 
+        scaled = self.scaler.transform(
+            pd.DataFrame([nums], columns=self.num_features)
+        )[0]
+        row = {"jenis_sampah_enc": int(self.le_jenis.transform([jenis])[0])}
+        row.update(dict(zip(self.num_features, scaled)))
         return pd.DataFrame([row], columns=self.feature_names)
-
-    def to_array(self, payload: dict) -> np.ndarray:
-        return self.build_frame(payload).to_numpy(dtype=np.float32)
