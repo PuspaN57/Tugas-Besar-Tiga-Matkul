@@ -1,0 +1,80 @@
+# EcoCycle: pasang perbaikan lalu jalankan semuanya (Windows).
+# Terminal VS Code:  powershell -ExecutionPolicy Bypass -File .\ecocycle.ps1
+param([string]$IP = "")
+
+function Berhenti($pesan) { Write-Host "`nBERHENTI: $pesan" -ForegroundColor Red; exit 1 }
+function Info($pesan) { Write-Host "`n== $pesan" -ForegroundColor Green }
+function Cek($apa) { if ($LASTEXITCODE -ne 0) { Berhenti "$apa gagal. Salin pesan merah di atas dan kirimkan." } }
+
+Info "Memeriksa alat"
+foreach ($alat in "git","python","php","composer","flutter") {
+  if (-not (Get-Command $alat -ErrorAction SilentlyContinue)) { Berhenti "'$alat' belum terpasang atau belum masuk PATH." }
+}
+php -r "exit(version_compare(PHP_VERSION,'8.3.0','>=')?0:1);"; if ($LASTEXITCODE -ne 0) { Berhenti "Butuh PHP 8.3 ke atas." }
+$modul = php -m
+foreach ($m in "pdo_sqlite","fileinfo","mbstring","openssl","curl","zip") {
+  if ($modul -notcontains $m) { Berhenti "Aktifkan 'extension=$m' di php.ini (lokasi: jalankan php --ini)." }
+}
+python -c "import sys; sys.exit(0 if (3,11) <= sys.version_info[:2] <= (3,13) else 1)"
+if ($LASTEXITCODE -ne 0) { Berhenti "Butuh Python 3.11, 3.12, atau 3.13." }
+
+Info "Menyiapkan kode"
+if (Test-Path ".\EcoCycle-mobile") { $root = (Get-Location).Path }
+else {
+  $root = Join-Path (Get-Location).Path "Tugas-Besar-Tiga-Matkul"
+  if (-not (Test-Path $root)) {
+    git clone -c core.autocrlf=false https://github.com/PuspaN57/Tugas-Besar-Tiga-Matkul.git $root; Cek "git clone"
+  }
+}
+$patch = Join-Path $env:TEMP "ecocycle.patch"
+[IO.File]::WriteAllBytes($patch, [Convert]::FromBase64String("RnJvbSA4ZGE3YjY1NGU5YTljM2FjYzgyN2I5ZTc2MTA5NjQ4ZjIwZTc0Nzg4IE1vbiBTZXAgMTcgMDA6MDA6MDAgMjAwMQpGcm9tOiBDbGF1ZGUgPG5vcmVwbHlAYW50aHJvcGljLmNvbT4KRGF0ZTogV2VkLCAyMyBEZWMgMjAyNiAxMTo1OToxNCArMDAwMApTdWJqZWN0OiBbUEFUQ0hdIGZpeDogc2VzaSBsb2dpbiwgcGVuYW5nYW5hbiA0MDEsIFVSTCBBUEksIHBlc2FuIGVycm9yLAogcGFuZHVhbiBtZW5qYWxhbmthbgoKLS0tCiBFY29DeWNsZS1tb2JpbGUvbGliL2FwcC9yb3V0ZXIvYXBwX3JvdXRlci5kYXJ0ICB8IDE2ICsrKysrKysrKysrKysrKysKIC4uLi9saWIvY29yZS9jb25zdGFudHMvYXBpX2NvbnN0YW50cy5kYXJ0ICAgICAgIHwgIDcgKysrKysrLQogRWNvQ3ljbGUtbW9iaWxlL2xpYi9jb3JlL2Vycm9ycy9mYWlsdXJlcy5kYXJ0ICAgfCAgNCArKysrCiAuLi4vbGliL2NvcmUvbmV0d29yay9hcGlfY2xpZW50LmRhcnQgICAgICAgICAgICB8IDEzICsrKysrKysrKysrKysKIEVjb0N5Y2xlLW1vYmlsZS9saWIvbWFpbi5kYXJ0ICAgICAgICAgICAgICAgICAgIHwgIDMgKysrCiBNRU5KQUxBTktBTi5tZCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICB8ICA3ICsrKysrKysKIGJhY2tlbmQvLmVudi5leGFtcGxlICAgICAgICAgICAgICAgICAgICAgICAgICAgIHwgMTcgKysrKysrKysrKysrKysrKysKIDcgZmlsZXMgY2hhbmdlZCwgNjYgaW5zZXJ0aW9ucygrKSwgMSBkZWxldGlvbigtKQogY3JlYXRlIG1vZGUgMTAwNjQ0IE1FTkpBTEFOS0FOLm1kCiBjcmVhdGUgbW9kZSAxMDA2NDQgYmFja2VuZC8uZW52LmV4YW1wbGUKCmRpZmYgLS1naXQgYS9FY29DeWNsZS1tb2JpbGUvbGliL2FwcC9yb3V0ZXIvYXBwX3JvdXRlci5kYXJ0IGIvRWNvQ3ljbGUtbW9iaWxlL2xpYi9hcHAvcm91dGVyL2FwcF9yb3V0ZXIuZGFydAppbmRleCBhMWFlNDEzLi4xNTVjZjU0IDEwMDY0NAotLS0gYS9FY29DeWNsZS1tb2JpbGUvbGliL2FwcC9yb3V0ZXIvYXBwX3JvdXRlci5kYXJ0CisrKyBiL0Vjb0N5Y2xlLW1vYmlsZS9saWIvYXBwL3JvdXRlci9hcHBfcm91dGVyLmRhcnQKQEAgLTEsNCArMSw2IEBACiBpbXBvcnQgJ3BhY2thZ2U6Z29fcm91dGVyL2dvX3JvdXRlci5kYXJ0JzsKK2ltcG9ydCAnLi4vLi4vY29yZS9zZXJ2aWNlcy9zZXJ2aWNlX2xvY2F0b3IuZGFydCc7CitpbXBvcnQgJy4uLy4uL2NvcmUvc2VydmljZXMvdG9rZW5fc3RvcmFnZS5kYXJ0JzsKIGltcG9ydCAnLi4vLi4vZmVhdHVyZXMvYXV0aC9wcmVzZW50YXRpb24vcGFnZXMvbG9naW5fcGFnZS5kYXJ0JzsKIGltcG9ydCAnLi4vLi4vZmVhdHVyZXMvYXV0aC9wcmVzZW50YXRpb24vcGFnZXMvcmVnaXN0ZXJfcGFnZS5kYXJ0JzsKIGltcG9ydCAnLi4vLi4vZmVhdHVyZXMvbWFpbi9wcmVzZW50YXRpb24vcGFnZXMvbWFpbl9zaGVsbC5kYXJ0JzsKQEAgLTgsNiArMTAsMjAgQEAgaW1wb3J0ICcuLi8uLi9mZWF0dXJlcy9wcm9maWxlL3ByZXNlbnRhdGlvbi9wYWdlcy9jaGFuZ2VfcGFzc3dvcmRfcGFnZS5kYXJ0JzsKIGNsYXNzIEFwcFJvdXRlciB7CiAgIHN0YXRpYyBmaW5hbCBHb1JvdXRlciByb3V0ZXIgPSBHb1JvdXRlcigKICAgICBpbml0aWFsTG9jYXRpb246ICcvbG9naW4nLAorICAgIHJlZGlyZWN0OiAoY29udGV4dCwgc3RhdGUpIGFzeW5jIHsKKyAgICAgIFN0cmluZz8gdG9rZW47CisgICAgICB0cnkgeworICAgICAgICB0b2tlbiA9IGF3YWl0IHNsPFRva2VuU3RvcmFnZT4oKS5nZXRUb2tlbigpOworICAgICAgfSBjYXRjaCAoXykgeworICAgICAgICB0b2tlbiA9IG51bGw7IC8vIHBlbnlpbXBhbmFuIHRpZGFrIHRlcnNlZGlhOiBhbmdnYXAgYmVsdW0gbG9naW4KKyAgICAgIH0KKyAgICAgIGZpbmFsIGlzQXV0aFBhZ2UgPQorICAgICAgICAgIFsnLycsICcvbG9naW4nLCAnL3JlZ2lzdGVyJ10uY29udGFpbnMoc3RhdGUubWF0Y2hlZExvY2F0aW9uKTsKKyAgICAgIGlmICh0b2tlbiA9PSBudWxsIHx8IHRva2VuLmlzRW1wdHkpIHsKKyAgICAgICAgcmV0dXJuIGlzQXV0aFBhZ2UgPyBudWxsIDogJy9sb2dpbic7CisgICAgICB9CisgICAgICByZXR1cm4gaXNBdXRoUGFnZSA/ICcvZGFzaGJvYXJkJyA6IG51bGw7CisgICAgfSwKICAgICByb3V0ZXM6IFsKICAgICAgIEdvUm91dGUoCiAgICAgICAgIHBhdGg6ICcvJywKZGlmZiAtLWdpdCBhL0Vjb0N5Y2xlLW1vYmlsZS9saWIvY29yZS9jb25zdGFudHMvYXBpX2NvbnN0YW50cy5kYXJ0IGIvRWNvQ3ljbGUtbW9iaWxlL2xpYi9jb3JlL2NvbnN0YW50cy9hcGlfY29uc3RhbnRzLmRhcnQKaW5kZXggYzUyNzcyZS4uOTk1ZmM1ZiAxMDA2NDQKLS0tIGEvRWNvQ3ljbGUtbW9iaWxlL2xpYi9jb3JlL2NvbnN0YW50cy9hcGlfY29uc3RhbnRzLmRhcnQKKysrIGIvRWNvQ3ljbGUtbW9iaWxlL2xpYi9jb3JlL2NvbnN0YW50cy9hcGlfY29uc3RhbnRzLmRhcnQKQEAgLTEsNiArMSwxMSBAQAogY2xhc3MgQXBpQ29uc3RhbnRzIHsKICAgLy8gTWVuZ2d1bmFrYW4gSVAgTEFOIExhcHRvcCB1bnR1ayBIUCBGaXNpawotICBzdGF0aWMgY29uc3QgU3RyaW5nIGJhc2VVcmwgPSAnaHR0cDovLzE5Mi4xNjguMTAwLjE3Njo4MDAwL2FwaS92MSc7CisgIC8vIEdhbnRpIHNhYXQgYnVpbGQ6IGZsdXR0ZXIgcnVuIC0tZGFydC1kZWZpbmU9QVBJX0JBU0VfVVJMPWh0dHA6Ly9JUDo4MDAwL2FwaS92MQorICAvLyBOaWxhaSBiYXdhYW4gMTAuMC4yLjIgPSBsb2NhbGhvc3QgbGFwdG9wIGRpbGloYXQgZGFyaSBlbXVsYXRvciBBbmRyb2lkLgorICBzdGF0aWMgY29uc3QgU3RyaW5nIGJhc2VVcmwgPSBTdHJpbmcuZnJvbUVudmlyb25tZW50KAorICAgICdBUElfQkFTRV9VUkwnLAorICAgIGRlZmF1bHRWYWx1ZTogJ2h0dHA6Ly8xMC4wLjIuMjo4MDAwL2FwaS92MScsCisgICk7CiAKICAgc3RhdGljIGNvbnN0IER1cmF0aW9uIGNvbm5lY3RUaW1lb3V0ID0gRHVyYXRpb24oc2Vjb25kczogMTUpOwogICBzdGF0aWMgY29uc3QgRHVyYXRpb24gcmVjZWl2ZVRpbWVvdXQgPSBEdXJhdGlvbihzZWNvbmRzOiA2MCk7CmRpZmYgLS1naXQgYS9FY29DeWNsZS1tb2JpbGUvbGliL2NvcmUvZXJyb3JzL2ZhaWx1cmVzLmRhcnQgYi9FY29DeWNsZS1tb2JpbGUvbGliL2NvcmUvZXJyb3JzL2ZhaWx1cmVzLmRhcnQKaW5kZXggNWFiMzc5Mi4uNzQzMTkxMSAxMDA2NDQKLS0tIGEvRWNvQ3ljbGUtbW9iaWxlL2xpYi9jb3JlL2Vycm9ycy9mYWlsdXJlcy5kYXJ0CisrKyBiL0Vjb0N5Y2xlLW1vYmlsZS9saWIvY29yZS9lcnJvcnMvZmFpbHVyZXMuZGFydApAQCAtNiw2ICs2LDEwIEBAIGFic3RyYWN0IGNsYXNzIEZhaWx1cmUgZXh0ZW5kcyBFcXVhdGFibGUgewogCiAgIEBvdmVycmlkZQogICBMaXN0PE9iamVjdD8+IGdldCBwcm9wcyA9PiBbbWVzc2FnZV07CisKKyAgLy8gSGFsYW1hbiBtZW5hbXBpbGthbiBlLnRvU3RyaW5nKCksIGphZGkga2VtYmFsaWthbiBwZXNhbm55YSBzYWphLgorICBAb3ZlcnJpZGUKKyAgU3RyaW5nIHRvU3RyaW5nKCkgPT4gbWVzc2FnZTsKIH0KIAogY2xhc3MgU2VydmVyRmFpbHVyZSBleHRlbmRzIEZhaWx1cmUgewpkaWZmIC0tZ2l0IGEvRWNvQ3ljbGUtbW9iaWxlL2xpYi9jb3JlL25ldHdvcmsvYXBpX2NsaWVudC5kYXJ0IGIvRWNvQ3ljbGUtbW9iaWxlL2xpYi9jb3JlL25ldHdvcmsvYXBpX2NsaWVudC5kYXJ0CmluZGV4IDk4OTQ4YWQuLjI1Y2M5MjggMTAwNjQ0Ci0tLSBhL0Vjb0N5Y2xlLW1vYmlsZS9saWIvY29yZS9uZXR3b3JrL2FwaV9jbGllbnQuZGFydAorKysgYi9FY29DeWNsZS1tb2JpbGUvbGliL2NvcmUvbmV0d29yay9hcGlfY2xpZW50LmRhcnQKQEAgLTcsNiArNyw5IEBAIGNsYXNzIEFwaUNsaWVudCB7CiAgIGZpbmFsIERpbyBfZGlvOwogICBmaW5hbCBUb2tlblN0b3JhZ2UgX3Rva2VuU3RvcmFnZTsKIAorICAvLy8gRGlwYW5nZ2lsIHNhYXQgc2VzaSBkaXRvbGFrIHNlcnZlciAodG9rZW4ga2VkYWx1d2Fyc2EvZGljYWJ1dCkuCisgIHZvaWQgRnVuY3Rpb24oKT8gb25VbmF1dGhvcml6ZWQ7CisKICAgQXBpQ2xpZW50KHRoaXMuX2RpbywgdGhpcy5fdG9rZW5TdG9yYWdlKSB7CiAgICAgX2Rpby5vcHRpb25zCiAgICAgICAuLmJhc2VVcmwgPSBBcGlDb25zdGFudHMuYmFzZVVybApAQCAtMjMsNiArMjYsMTYgQEAgY2xhc3MgQXBpQ2xpZW50IHsKICAgICAgICAgICBvcHRpb25zLmhlYWRlcnNbJ0FjY2VwdCddID0gJ2FwcGxpY2F0aW9uL2pzb24nOwogICAgICAgICAgIGhhbmRsZXIubmV4dChvcHRpb25zKTsKICAgICAgICAgfSwKKyAgICAgICAgb25FcnJvcjogKGVycm9yLCBoYW5kbGVyKSBhc3luYyB7CisgICAgICAgICAgZmluYWwgcGF0aCA9IGVycm9yLnJlcXVlc3RPcHRpb25zLnBhdGg7CisgICAgICAgICAgaWYgKGVycm9yLnJlc3BvbnNlPy5zdGF0dXNDb2RlID09IDQwMSAmJgorICAgICAgICAgICAgICBwYXRoICE9ICcvYXV0aC9sb2dpbicgJiYKKyAgICAgICAgICAgICAgcGF0aCAhPSAnL2F1dGgvbG9nb3V0JykgeworICAgICAgICAgICAgYXdhaXQgX3Rva2VuU3RvcmFnZS5jbGVhcigpOworICAgICAgICAgICAgb25VbmF1dGhvcml6ZWQ/LmNhbGwoKTsKKyAgICAgICAgICB9CisgICAgICAgICAgaGFuZGxlci5uZXh0KGVycm9yKTsKKyAgICAgICAgfSwKICAgICAgICksCiAgICAgKTsKICAgfQpkaWZmIC0tZ2l0IGEvRWNvQ3ljbGUtbW9iaWxlL2xpYi9tYWluLmRhcnQgYi9FY29DeWNsZS1tb2JpbGUvbGliL21haW4uZGFydAppbmRleCA0MTE5ZTFlLi5kZTQ1Y2JkIDEwMDY0NAotLS0gYS9FY29DeWNsZS1tb2JpbGUvbGliL21haW4uZGFydAorKysgYi9FY29DeWNsZS1tb2JpbGUvbGliL21haW4uZGFydApAQCAtMSw5ICsxLDEyIEBACiBpbXBvcnQgJ3BhY2thZ2U6Zmx1dHRlci9tYXRlcmlhbC5kYXJ0JzsKIGltcG9ydCAnYXBwL2FwcC5kYXJ0JzsKK2ltcG9ydCAnYXBwL3JvdXRlci9hcHBfcm91dGVyLmRhcnQnOworaW1wb3J0ICdjb3JlL25ldHdvcmsvYXBpX2NsaWVudC5kYXJ0JzsKIGltcG9ydCAnY29yZS9zZXJ2aWNlcy9zZXJ2aWNlX2xvY2F0b3IuZGFydCc7CiAKIEZ1dHVyZTx2b2lkPiBtYWluKCkgYXN5bmMgewogICBXaWRnZXRzRmx1dHRlckJpbmRpbmcuZW5zdXJlSW5pdGlhbGl6ZWQoKTsKICAgYXdhaXQgc2V0dXBTZXJ2aWNlTG9jYXRvcigpOworICBzbDxBcGlDbGllbnQ+KCkub25VbmF1dGhvcml6ZWQgPSAoKSA9PiBBcHBSb3V0ZXIucm91dGVyLmdvKCcvbG9naW4nKTsKICAgcnVuQXBwKGNvbnN0IEVjb0N5Y2xlQXBwKCkpOwogfQpcIE5vIG5ld2xpbmUgYXQgZW5kIG9mIGZpbGUKZGlmZiAtLWdpdCBhL01FTkpBTEFOS0FOLm1kIGIvTUVOSkFMQU5LQU4ubWQKbmV3IGZpbGUgbW9kZSAxMDA2NDQKaW5kZXggMDAwMDAwMC4uOWU0OGJmMAotLS0gL2Rldi9udWxsCisrKyBiL01FTkpBTEFOS0FOLm1kCkBAIC0wLDAgKzEsNyBAQAorIyBNZW5qYWxhbmthbiBFY29DeWNsZSAoMyB0ZXJtaW5hbCArIGFwbGlrYXNpKQorCisxLiBNTDogYGNkIG1sLXNlcnZpY2UgJiYgcGlwIGluc3RhbGwgLXIgcmVxdWlyZW1lbnRzLnR4dCAmJiB1dmljb3JuIGFwcC5tYWluOmFwcCAtLXBvcnQgODAwMWAKKzIuIEFQSSAoYnVhdCBkYXRhYmFzZSBgZWNvY3ljbGVgIGR1bHUpOiBgY2QgYmFja2VuZCAmJiBjb21wb3NlciBpbnN0YWxsICYmIGNwIC5lbnYuZXhhbXBsZSAuZW52ICYmIHBocCBhcnRpc2FuIGtleTpnZW5lcmF0ZSAmJiBwaHAgYXJ0aXNhbiBtaWdyYXRlIC0tc2VlZCAmJiBwaHAgYXJ0aXNhbiBzZXJ2ZSAtLWhvc3Q9MC4wLjAuMGAKKzMuIEFudHJlYW4gKHdhamliLCB0YW5wYSBpbmkgc2NhbiB0ZXJ0YWhhbik6IGBjZCBiYWNrZW5kICYmIHBocCBhcnRpc2FuIHF1ZXVlOndvcmtgCis0LiBBcGxpa2FzaTogYGNkIEVjb0N5Y2xlLW1vYmlsZSAmJiBmbHV0dGVyIHB1YiBnZXQgJiYgZmx1dHRlciBydW5gCisgICBIUCBmaXNpazogdGFtYmFoa2FuIGAtLWRhcnQtZGVmaW5lPUFQSV9CQVNFX1VSTD1odHRwOi8vSVBfTEFQVE9QOjgwMDAvYXBpL3YxYApkaWZmIC0tZ2l0IGEvYmFja2VuZC8uZW52LmV4YW1wbGUgYi9iYWNrZW5kLy5lbnYuZXhhbXBsZQpuZXcgZmlsZSBtb2RlIDEwMDY0NAppbmRleCAwMDAwMDAwLi4wMzcwZjZmCi0tLSAvZGV2L251bGwKKysrIGIvYmFja2VuZC8uZW52LmV4YW1wbGUKQEAgLTAsMCArMSwxNyBAQAorQVBQX05BTUU9RWNvQ3ljbGUKK0FQUF9FTlY9bG9jYWwKK0FQUF9LRVk9CitBUFBfREVCVUc9dHJ1ZQorQVBQX1VSTD1odHRwOi8vbG9jYWxob3N0OjgwMDAKKworREJfQ09OTkVDVElPTj1teXNxbAorREJfSE9TVD0xMjcuMC4wLjEKK0RCX1BPUlQ9MzMwNgorREJfREFUQUJBU0U9ZWNvY3ljbGUKK0RCX1VTRVJOQU1FPXJvb3QKK0RCX1BBU1NXT1JEPQorCisjIEFuYWxpc2lzIGZvdG8gYmVyamFsYW4gZGkgYW50cmVhbjogamFsYW5rYW4gYHBocCBhcnRpc2FuIHF1ZXVlOndvcmtgCitRVUVVRV9DT05ORUNUSU9OPWRhdGFiYXNlCitNTF9TRVJWSUNFX1VSTD1odHRwOi8vMTI3LjAuMC4xOjgwMDEKK01MX1NFUlZJQ0VfVElNRU9VVD0zMAotLSAKMi40My4wCgo="))
+Set-Location $root
+git apply --reverse --check --ignore-whitespace $patch 2>$null
+if ($LASTEXITCODE -eq 0) { Write-Host "Perbaikan sudah terpasang." }
+else { git apply --ignore-whitespace $patch; Cek "Pemasangan perbaikan (kode Anda mungkin sudah berbeda dari GitHub)" }
+
+Info "Layanan AI"
+Set-Location "$root\ml-service"
+if (-not (Test-Path ".env")) { Copy-Item ".env.example" ".env" }
+if (-not (Test-Path ".venv")) { python -m venv .venv; Cek "Membuat venv" }
+& ".\.venv\Scripts\python.exe" -m pip install -q -r requirements.txt; Cek "pip install"
+
+Info "Backend Laravel"
+Set-Location "$root\backend"
+composer install --no-interaction; Cek "composer install"
+if (-not (Test-Path ".env")) {
+  # SQLite: tidak perlu menyalakan atau membuat database MySQL.
+  @(@(Get-Content ".env.example") -notmatch '^DB_') + "DB_CONNECTION=sqlite" | Set-Content ".env" -Encoding ascii
+  if (-not (Test-Path "database\database.sqlite")) { New-Item "database\database.sqlite" -ItemType File | Out-Null }
+}
+if (-not (Select-String -Path ".env" -Pattern '^APP_KEY=.+' -Quiet)) { php artisan key:generate --force; Cek "key:generate" }
+php artisan migrate --force; Cek "migrate"
+if (-not (Test-Path "storage\.sudah-seed")) {
+  php artisan db:seed --force; Cek "db:seed"
+  New-Item "storage\.sudah-seed" -ItemType File | Out-Null
+}
+
+Info "Aplikasi Flutter"
+Set-Location "$root\EcoCycle-mobile"
+flutter pub get; Cek "flutter pub get"
+$hp = @((flutter devices --machine | Out-String | ConvertFrom-Json) | ForEach-Object { $_ } | Where-Object { $_.targetPlatform -like "android*" })
+if ($hp.Count -eq 0) { Berhenti "Tidak ada HP/emulator Android. Nyalakan dulu, lalu jalankan skrip lagi." }
+$alamat = "10.0.2.2"
+if (-not $hp[0].emulator) {
+  if (-not $IP) {
+    $IP = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1).IPv4Address.IPAddress
+  }
+  if (-not $IP) { Berhenti "IP laptop tidak terbaca. Jalankan dengan: -IP 192.168.x.x" }
+  $alamat = $IP
+}
+
+Info "Menyalakan 3 layanan di jendela terpisah (jangan ditutup)"
+function Jendela($folder, $perintah) {
+  Start-Process powershell -WorkingDirectory $folder -ArgumentList "-NoExit","-ExecutionPolicy","Bypass","-Command",$perintah
+}
+Jendela "$root\ml-service" ".\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8001"
+Jendela "$root\backend" "php artisan serve --host=0.0.0.0 --port=8000"
+Jendela "$root\backend" "php artisan queue:work"
+
+Info "Menjalankan aplikasi (server: $alamat)"
+flutter run -d $hp[0].id --dart-define=API_BASE_URL=http://${alamat}:8000/api/v1
