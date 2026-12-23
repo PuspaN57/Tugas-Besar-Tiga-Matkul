@@ -7,6 +7,9 @@ class ApiClient {
   final Dio _dio;
   final TokenStorage _tokenStorage;
 
+  /// Dipanggil saat sesi ditolak server (token kedaluwarsa/dicabut).
+  void Function()? onUnauthorized;
+
   ApiClient(this._dio, this._tokenStorage) {
     _dio.options
       ..baseUrl = ApiConstants.baseUrl
@@ -22,6 +25,16 @@ class ApiClient {
           }
           options.headers['Accept'] = 'application/json';
           handler.next(options);
+        },
+        onError: (error, handler) async {
+          final path = error.requestOptions.path;
+          if (error.response?.statusCode == 401 &&
+              path != '/auth/login' &&
+              path != '/auth/logout') {
+            await _tokenStorage.clear();
+            onUnauthorized?.call();
+          }
+          handler.next(error);
         },
       ),
     );

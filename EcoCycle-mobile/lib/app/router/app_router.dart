@@ -1,4 +1,6 @@
 import 'package:go_router/go_router.dart';
+import '../../core/services/service_locator.dart';
+import '../../core/services/token_storage.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
 import '../../features/main/presentation/pages/main_shell.dart';
@@ -8,6 +10,20 @@ import '../../features/profile/presentation/pages/change_password_page.dart';
 class AppRouter {
   static final GoRouter router = GoRouter(
     initialLocation: '/login',
+    redirect: (context, state) async {
+      String? token;
+      try {
+        token = await sl<TokenStorage>().getToken();
+      } catch (_) {
+        token = null; // penyimpanan tidak tersedia: anggap belum login
+      }
+      final isAuthPage =
+          ['/', '/login', '/register'].contains(state.matchedLocation);
+      if (token == null || token.isEmpty) {
+        return isAuthPage ? null : '/login';
+      }
+      return isAuthPage ? '/dashboard' : null;
+    },
     routes: [
       GoRoute(
         path: '/',

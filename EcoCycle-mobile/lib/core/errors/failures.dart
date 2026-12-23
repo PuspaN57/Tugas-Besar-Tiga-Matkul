@@ -6,6 +6,10 @@ abstract class Failure extends Equatable {
 
   @override
   List<Object?> get props => [message];
+
+  // Halaman menampilkan e.toString(), jadi kembalikan pesannya saja.
+  @override
+  String toString() => message;
 }
 
 class ServerFailure extends Failure {
