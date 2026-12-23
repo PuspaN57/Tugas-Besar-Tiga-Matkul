@@ -1,6 +1,6 @@
 {
-    "name": "ecocycle_app",
-    "short_name": "ecocycle_app",
+    "name": "ecocycle",
+    "short_name": "ecocycle",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
