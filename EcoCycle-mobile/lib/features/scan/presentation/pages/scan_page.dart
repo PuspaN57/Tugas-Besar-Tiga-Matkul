@@ -1,4 +1,6 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../../analysis/presentation/analysis_page.dart';
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -13,7 +15,7 @@ class ScanPage extends StatefulWidget {
 }
 
 class _ScanPageState extends State<ScanPage> {
-  File? _selectedImage;
+  XFile? _selectedImage;
   final ImagePicker _picker = ImagePicker();
   bool _isAnalyzing = false;
   String _progressMessage = 'Mengunggah gambar...';
@@ -27,7 +29,7 @@ class _ScanPageState extends State<ScanPage> {
       );
       if (pickedFile != null && mounted) {
         setState(() {
-          _selectedImage = File(pickedFile.path);
+          _selectedImage = pickedFile;
         });
       }
     } catch (e) {
@@ -50,10 +52,7 @@ class _ScanPageState extends State<ScanPage> {
 
     try {
       final formData = FormData.fromMap({
-        'image': await MultipartFile.fromFile(
-          image.path,
-          filename: image.path.split(Platform.pathSeparator).last,
-        ),
+        'image': MultipartFile.fromBytes(await image.readAsBytes(), filename: image.name),
       });
 
       final response = await sl<ApiClient>().post('/scans', data: formData);
@@ -328,12 +327,21 @@ class _ScanPageState extends State<ScanPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        heroTag: 'analysis',
+        onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const AnalysisPage())),
+        icon: const Icon(Icons.analytics),
+        label: const Text('Analisis Olahan'),
+      ),
       backgroundColor: Colors.black,
       body: Stack(
         children: [
           Positioned.fill(
             child: _selectedImage != null
-                ? Image.file(_selectedImage!, fit: BoxFit.cover)
+                ? (kIsWeb
+                    ? Image.network(_selectedImage!.path, fit: BoxFit.cover)
+                    : Image.file(File(_selectedImage!.path), fit: BoxFit.cover))
                 : Container(
                     color: Colors.black,
                     child: const Center(
